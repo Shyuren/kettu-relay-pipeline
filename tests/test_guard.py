@@ -333,6 +333,49 @@ class TestGuard(unittest.TestCase):
             self.assertEqual(r_locked.returncode, 2)
             self.assertIn("locked path", r_locked.stderr)
 
+    def test_blocks_user_question_cards_in_pipeline_but_allows_in_manual(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            repo = root / "repo"
+            repo.mkdir()
+            init_git_repo(repo)
+            sdir = root / "state"
+
+            tr_pipe = root / "pipe.jsonl"
+            make_transcript(tr_pipe, "<!--TASK_CONTRACT: .pipeline/tasks/T-01.json-->\nImplement T-01.")
+            r_direct = run_guard({
+                "hook_event_name": "PreToolUse",
+                "session_id": "s_q_pipe",
+                "cwd": str(repo),
+                "transcript_path": str(tr_pipe),
+                "tool_name": "request_user_input_async",
+                "tool_input": {"questions": [{"title": "Modify locked test?"}]},
+            }, sdir)
+            self.assertEqual(r_direct.returncode, 2)
+            self.assertIn("Blocked interactive prompt", r_direct.stderr)
+
+            r_exec = run_guard({
+                "hook_event_name": "PreToolUse",
+                "session_id": "s_q_pipe",
+                "cwd": str(repo),
+                "transcript_path": str(tr_pipe),
+                "tool_name": "exec",
+                "tool_input": {"code": "await tools.mcp__kettu__request_decision({})"},
+            }, sdir)
+            self.assertEqual(r_exec.returncode, 2)
+
+            tr_manual = root / "manual.jsonl"
+            make_transcript(tr_manual, "Manual user chat")
+            r_manual = run_guard({
+                "hook_event_name": "PreToolUse",
+                "session_id": "s_q_manual",
+                "cwd": str(repo),
+                "transcript_path": str(tr_manual),
+                "tool_name": "request_user_input_async",
+                "tool_input": {"questions": [{"title": "Pick one"}]},
+            }, sdir)
+            self.assertEqual(r_manual.returncode, 0)
+
     def test_verify_locked_mutex_serializes(self):
         with tempfile.TemporaryDirectory() as td:
             lockf = Path(td) / "test.lock"

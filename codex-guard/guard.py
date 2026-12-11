@@ -44,6 +44,10 @@ ALWAYS_LOCKED_GLOBS = [
     ".git/**",
 ]
 
+UNATTENDED_BLOCKED_TOOL_RE = re.compile(
+    r"(^|__|\.)(request_user_input|request_user_input_async|request_decision|ask_question)\b"
+)
+
 DANGEROUS_BASH_PATTERNS = [
     (re.compile(r"\bgit\s+reset\s+--hard\b"), "git reset --hard is blocked by guard"),
     (re.compile(r"\bgit\s+push\b[^\n]*--force\b"), "git push --force is blocked by guard"),
@@ -343,6 +347,19 @@ def handle_pre_tool(st: dict[str, Any], payload: dict[str, Any]) -> int:
         return 0
 
     contract = st.get("contract") if mode == "pipeline" else None
+
+    # 0. Block interactive user-question popups in unattended pipeline mode
+    if contract:
+        raw_input_str = json.dumps(tool_input, ensure_ascii=False, default=str)
+        if UNATTENDED_BLOCKED_TOOL_RE.search(tool_name) or (
+            tool_name == "exec" and UNATTENDED_BLOCKED_TOOL_RE.search(raw_input_str)
+        ):
+            handoff = contract.get("handoff_path") or ".pipeline/handoff/checkpoint.md"
+            sys.stderr.write(
+                f"[guard] Blocked interactive prompt ({tool_name}): unattended pipeline worker must NOT pop question cards to the human user. "
+                f"Keep locked tests untouched, document the contradiction in `{handoff}`, commit your clean changes, and end your turn for the PM orchestrator to resolve.\n"
+            )
+            return 2
 
     # 1. Check Bash commands
     if tool_name == "Bash":
