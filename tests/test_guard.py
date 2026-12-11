@@ -295,6 +295,44 @@ class TestGuard(unittest.TestCase):
             self.assertEqual(can.returncode, 1)
             self.assertEqual(can.stdout.strip(), "degraded")
 
+    def test_contract_bound_after_codex_agents_md_bootstrap_message(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            repo = root / "repo"
+            repo.mkdir()
+            init_git_repo(repo)
+            tr = root / "rollout.jsonl"
+            # Simulate real Codex CLI rollout: user msg #1 is AGENTS.md bootstrap, #2 is actual prompt
+            bootstrap = {
+                "type": "response_item",
+                "payload": {
+                    "type": "message",
+                    "role": "user",
+                    "content": [{"type": "input_text", "text": "# AGENTS.md instructions\n<INSTRUCTIONS>be efficient</INSTRUCTIONS>"}],
+                },
+            }
+            prompt = {
+                "type": "response_item",
+                "payload": {
+                    "type": "message",
+                    "role": "user",
+                    "content": [{"type": "input_text", "text": "<!--TASK_CONTRACT: .pipeline/tasks/T-01.json-->\nImplement T-01."}],
+                },
+            }
+            tr.write_text(json.dumps(bootstrap) + "\n" + json.dumps(prompt) + "\n", encoding="utf-8")
+            sdir = root / "state"
+
+            r_locked = run_guard({
+                "hook_event_name": "PreToolUse",
+                "session_id": "s_boot",
+                "cwd": str(repo),
+                "transcript_path": str(tr),
+                "tool_name": "apply_patch",
+                "tool_input": {"input": "*** Begin Patch\n*** Update File: tests/acceptance/test_acc.py\n@@\n*** End Patch"},
+            }, sdir)
+            self.assertEqual(r_locked.returncode, 2)
+            self.assertIn("locked path", r_locked.stderr)
+
     def test_verify_locked_mutex_serializes(self):
         with tempfile.TemporaryDirectory() as td:
             lockf = Path(td) / "test.lock"

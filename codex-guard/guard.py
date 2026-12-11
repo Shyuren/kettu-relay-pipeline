@@ -179,9 +179,30 @@ def match_any(rel_path: str, patterns: list[str]) -> bool:
     return False
 
 
-def extract_first_user_text(transcript_path: str) -> str | None:
+BOOTSTRAP_USER_PREFIXES = (
+    "# AGENTS.md instructions",
+    "<environment_context>",
+    "<permissions instructions>",
+    "<collaboration_mode>",
+    "<INSTRUCTIONS>",
+)
+
+
+def is_bootstrap_user_msg(text: str) -> bool:
+    stripped = text.lstrip()
+    return any(stripped.startswith(p) for p in BOOTSTRAP_USER_PREFIXES)
+
+
+def extract_initial_user_text(transcript_path: str) -> str | None:
+    """
+    Collect all immutable user messages before the first assistant/tool item.
+    Codex CLI injects bootstrap user messages (e.g. `# AGENTS.md instructions`)
+    as user message #1, placing the actual prompt (with TASK_CONTRACT) in #2+.
+    Returns None if no real (non-bootstrap) user message has been flushed yet.
+    """
     if not transcript_path or not os.path.isfile(transcript_path):
         return None
+    user_msgs: list[str] = []
     try:
         with open(transcript_path, "r", encoding="utf-8", errors="ignore") as f:
             for line in f:
@@ -195,21 +216,33 @@ def extract_first_user_text(transcript_path: str) -> str | None:
                 payload = obj.get("payload")
                 if not isinstance(payload, dict):
                     continue
-                if obj.get("type") == "response_item" and payload.get("type") == "message" and payload.get("role") == "user":
-                    content = payload.get("content")
-                    texts: list[str] = []
-                    if isinstance(content, str):
-                        texts.append(content)
-                    elif isinstance(content, list):
-                        for item in content:
-                            if isinstance(item, dict) and isinstance(item.get("text"), str):
-                                texts.append(item["text"])
-                    joined = "\n".join(texts).strip()
-                    if joined:
-                        return joined
+                if obj.get("type") != "response_item":
+                    continue
+                ptype = payload.get("type")
+                if ptype in ("custom_tool_call", "function_call"):
+                    break
+                if ptype == "message":
+                    role = payload.get("role")
+                    if role == "assistant":
+                        break
+                    if role == "user":
+                        content = payload.get("content")
+                        texts: list[str] = []
+                        if isinstance(content, str):
+                            texts.append(content)
+                        elif isinstance(content, list):
+                            for item in content:
+                                if isinstance(item, dict) and isinstance(item.get("text"), str):
+                                    texts.append(item["text"])
+                        joined = "\n".join(texts).strip()
+                        if joined:
+                            user_msgs.append(joined)
     except Exception:
         return None
-    return None
+    non_bootstrap = [m for m in user_msgs if not is_bootstrap_user_msg(m)]
+    if not non_bootstrap:
+        return None
+    return "\n\n".join(non_bootstrap)
 
 
 def bind_contract_if_needed(st: dict[str, Any], payload: dict[str, Any]) -> None:
@@ -217,9 +250,9 @@ def bind_contract_if_needed(st: dict[str, Any], payload: dict[str, Any]) -> None
         return
     cwd = payload.get("cwd") or ""
     transcript = payload.get("transcript_path") or ""
-    first_user = extract_first_user_text(transcript)
+    first_user = extract_initial_user_text(transcript)
     if first_user is None:
-        # Transcript may not have flushed the first user item yet on very first PreModelRequest
+        # Transcript has not flushed the real user prompt yet
         return
 
     st["contract_checked"] = True
