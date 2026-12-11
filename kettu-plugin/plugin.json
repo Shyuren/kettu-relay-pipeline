@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "kettu-relay-pipeline",
-  "version": "1.0.0",
-  "description": "Multi-relay automated AI development pipeline for Kettu: Antigravity orchestrator (@pm), 80/20 official+relay routing, zero-probe passive circuit breaker, Codex round/anti-degradation hooks, and worktree GC.",
+  "version": "1.1.0",
+  "description": "Multi-Bot, multi-relay automated AI development pipeline for Kettu: Antigravity orchestrator (@pm) coordinating dedicated relay, reviewer, and official architect Bots with 80/20 routing, zero-probe circuit breaker, Codex round/anti-degradation hooks, and worktree GC.",
   "author": {
     "name": "Shyuren",
     "url": "https://github.com/Shyuren"
@@ -15,6 +15,7 @@
     "pipeline",
     "codex",
     "orchestrator",
+    "multi-bot",
     "multi-model",
     "automation"
   ],

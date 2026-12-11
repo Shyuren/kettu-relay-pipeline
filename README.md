@@ -1,8 +1,14 @@
 # kettu-relay-pipeline
 
-Multi-relay + official subscription automated AI development pipeline for [Kettu](https://kettu.sh), orchestrated by a single Antigravity (`@pm`) Bot.
+Multi-Bot, multi-relay + official subscription automated AI development pipeline for [Kettu](https://kettu.sh), orchestrated by an Antigravity (`@pm`) Bot coordinating specialized developer, reviewer, and official architect Bots.
 
 ## Architecture Highlights
+- **Visual 4-Bot Team (Sidebar Task Visibility + Per-Pool Guardrails)**:
+  - **`@pm` (`pm-orchestrator`)**: Antigravity orchestrator decomposing requirements, authoring task contracts, dispatching via `handoff_to_bot`, and auto-merging verified branches.
+  - **`@relay-a` (`relay-developer`)**: Primary turn-limited Codex relay with transparent auto-relay & `guard.py` 78/92 brake.
+  - **`@reviewer` (`fast-reviewer`)**: Unlimited OpenCode fast/pro pool for exploration, locked red-light acceptance tests, heterogeneous review, and cooldown fallback.
+  - **`@oracle` (`official-architect`)**: High-ROI official Codex subscription (~20–25% workload: architecture, core diff sign-off, tough bug escalations).
+  - *Tip*: Give each worker Bot `maxConcurrent: 2` (1 slot for the incoming `handoff_to_bot` session + 1 slot for its spawned project worktree session) so each Bot runs 1 active project task without deadlocking.
 - **80/20 Elastic Model Split**: Unlimited relays (`relay-a`, `relay-b`, and high-quality intermittent `relay-burst`) + OpenCode/fast worker pools handle ~75–80% of implementation, exploration, tests, and cross-review; your official Codex subscription focuses on ~20–25% high-ROI architecture, core diff reviews, and tough bugs, spilling cleanly to relays whenever quota limits hit.
 - **Zero-Hallucination Codex Hook Guard (`codex-guard/guard.py`)**:
   - `PreModelRequest` external exact round counter per `session_id` + immutable `TASK_CONTRACT` binding from transcript first user message (fail-closed in pipeline mode, non-intrusive in manual chats).
