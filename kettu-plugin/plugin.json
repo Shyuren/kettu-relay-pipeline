@@ -1,0 +1,27 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "kettu-relay-pipeline",
+  "version": "1.0.0",
+  "description": "Multi-relay automated AI development pipeline for Kettu: Antigravity orchestrator (@pm), 80/20 official+relay routing, zero-probe passive circuit breaker, Codex round/anti-degradation hooks, and worktree GC.",
+  "author": {
+    "name": "Shyuren",
+    "url": "https://github.com/Shyuren"
+  },
+  "homepage": "https://github.com/Shyuren/kettu-relay-pipeline",
+  "repository": "https://github.com/Shyuren/kettu-relay-pipeline",
+  "license": "MIT",
+  "keywords": [
+    "kettu",
+    "pipeline",
+    "codex",
+    "orchestrator",
+    "multi-model",
+    "automation"
+  ],
+  "extensions": {
+    "sh.kettu": {
+      "format": 1,
+      "category": "development"
+    }
+  }
+}

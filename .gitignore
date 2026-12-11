@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+*.tmp
+*.lock
+.pipeline/handoff/
+.DS_Store

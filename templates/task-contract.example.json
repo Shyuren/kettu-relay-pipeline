@@ -1,0 +1,15 @@
+{
+  "task_id": "T-01",
+  "title": "Example feature implementation",
+  "allowed_paths": [
+    "src/feature/**",
+    "tests/unit/feature/**"
+  ],
+  "locked_paths": [
+    "docs/ARCH.md",
+    "tests/acceptance/**"
+  ],
+  "handoff_path": ".pipeline/handoff/T-01.md",
+  "soft_rounds": 78,
+  "hard_rounds": 92
+}
